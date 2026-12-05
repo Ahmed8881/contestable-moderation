@@ -33,3 +33,21 @@ def test_overturned_appeal_retrains_model(tmp_path):
     assert c.post(f"/appeals/{aid}/resolve", json={"overturn": True}).status_code == 404
     assert c.get("/transparency").get_json()["overturned"] == 1
     assert c.get("/appeals").get_json() == []
+
+
+def test_appeal_records_context_and_perceived_reason(tmp_path):
+    c = client(tmp_path)
+    d = c.post("/moderate", json={"text": "journalists reported the attack, click here"}).get_json()
+    c.post(f"/decisions/{d['decision_id']}/appeal", json={
+        "reason": "documentation", "context": "I am a local reporter", "perceived_reason": "the word attack"})
+    a = c.get("/appeals").get_json()[0]
+    assert a["context"] == "I am a local reporter" and a["perceived_reason"] == "the word attack"
+    assert c.get(f"/decisions/{d['decision_id']}").get_json()["appeal_status"] == "pending"
+    assert c.get("/decisions/999").status_code == 404
+
+
+def test_rejects_bad_input(tmp_path):
+    c = client(tmp_path)
+    assert c.post("/moderate", json={"text": 123}).status_code == 400
+    assert c.post("/moderate", data="not json").status_code == 400
+    assert c.post("/moderate", json={"text": "x" * 20000}).status_code == 413
