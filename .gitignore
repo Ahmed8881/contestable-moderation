@@ -1,0 +1,5 @@
+__pycache__/
+*.db
+presence_log.csv
+*.mp4
+.pytest_cache/
